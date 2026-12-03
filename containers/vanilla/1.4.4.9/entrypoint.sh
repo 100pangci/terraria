@@ -1,40 +1,63 @@
 #!/bin/bash
 
-# 创建管道用于捕获并转发指令到服务端 stdin
-PIPE=/tmp/terraria_pipe
-[ -p "$PIPE" ] || mkfifo "$PIPE"
+cd /vanilla || exit 1
+
+pipe_dir=$(mktemp -d) || exit 1
+pipe="$pipe_dir/console"
+console_pid=
+stop_requested=false
 
 cleanup() {
-    echo "[Entrypoint] Caught stop signal, sending 'exit' to Terraria Server..."
-    echo "exit" > "$PIPE"
-    wait "$SERVER_PID"
-    echo "[Entrypoint] Terraria Server exited safely."
-    exit 0
+    if [ -n "$console_pid" ]; then
+        kill "$console_pid" 2>/dev/null || true
+        wait "$console_pid" 2>/dev/null || true
+    fi
+    rm -f -- "$pipe"
+    rmdir -- "$pipe_dir"
 }
 
-# 捕获容器停止信号
-trap cleanup SIGTERM SIGINT
-
-cd /vanilla
-
-# 复制容器 stdin（PTY）到 fd 3，避免后台任务 stdin 被替换导致 attach 输入丢失
-exec 3<&0 2>/dev/null || true
-
-# 将容器控制台输入（docker/podman attach）转发到管道
-cat <&3 > "$PIPE" &
-
-# 将管道作为 run.sh 的输入启动。
-# 过滤 attach/SSH 建立时产生的首个空行（真实输入前不存在合法空行，
-# 之后创建世界时的空种子回车等空行不受影响）
-seen_input=false
-while IFS= read -r line; do
-    if [ -n "$line" ]; then
-        seen_input=true
-    elif ! $seen_input; then
-        continue
+stop_server() {
+    trap '' SIGTERM SIGINT
+    if [ -n "$console_pid" ]; then
+        kill "$console_pid" 2>/dev/null || true
     fi
-    printf '%s\n' "$line"
-done < "$PIPE" | ./run.sh "$@" &
-SERVER_PID=$!
 
-wait "$SERVER_PID"
+    echo "[Entrypoint] Sending 'exit' to Terraria Server..."
+    if ! timeout --signal=KILL 1s bash -c 'printf "%s\n" exit >&4'; then
+        kill -TERM "$server_pid" 2>/dev/null || true
+    fi
+    wait "$server_pid"
+    exit $?
+}
+
+trap cleanup EXIT
+trap 'stop_requested=true' SIGTERM SIGINT
+mkfifo "$pipe" || exit 1
+
+# Keep the FIFO open independently of attach stdin so a disconnect cannot
+# send EOF to the server or leave shutdown waiting for a reader to open it.
+exec 4<>"$pipe" || exit 1
+./run.sh "$@" <"$pipe" 4>&- &
+server_pid=$!
+
+# Save the container's stdin before Bash redirects an async command to /dev/null.
+exec 3<&0 || exit 1
+(
+    seen_input=false
+    while IFS= read -r line; do
+        if [ -n "$line" ]; then
+            seen_input=true
+        elif ! $seen_input; then
+            continue
+        fi
+        printf '%s\n' "$line" >&4 || break
+    done
+) <&3 &
+console_pid=$!
+exec 3<&-
+
+trap stop_server SIGTERM SIGINT
+if $stop_requested; then
+    stop_server
+fi
+wait "$server_pid"

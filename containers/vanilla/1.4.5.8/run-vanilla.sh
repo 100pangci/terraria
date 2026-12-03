@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 
-CMD="./TerrariaServer -x64 -config /config/serverconfig.txt -banlist /config/banlist.txt"
+cmd=(./TerrariaServer -x64 -config /config/serverconfig.txt -banlist /config/banlist.txt)
 
 # Create default config files if they don't exist
 if [ ! -f "/config/serverconfig.txt" ]; then
@@ -24,8 +24,10 @@ if [ "${world:-null}" != null ]; then
         echo "World file does not exist! Quitting..."
         exit 1
     fi
-    CMD="$CMD -world /config/$world"
+    cmd+=(-world "/config/$world")
 fi
 
-echo "Starting container, CMD: $CMD $@"
-exec $CMD $@
+printf "Starting container, CMD:"
+printf " %q" "${cmd[@]}" "$@"
+printf "\n"
+exec "${cmd[@]}" "$@"
