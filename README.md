@@ -20,7 +20,7 @@ docker create --rm -it \
 Docker Images are avaiable on [Docker Hub](https://hub.docker.com/r/ywpc05/terraria)
 
 ### Supported tags and respective `Dockerfile` links
-* vanilla-1.4.6.1, vanilla-latest, latest [(containers/vanilla/1.4.6.1/Dockerfile)](https://github.com/100pangci/terraria/blob/main/containers/vanilla/1.4.6.1/Dockerfile)
+* vanilla-1.4.6.2, vanilla-latest, latest [(containers/vanilla/1.4.6.2/Dockerfile)](https://github.com/100pangci/terraria/blob/main/containers/vanilla/1.4.6.2/Dockerfile)
 * vanilla-1.4.5.8 [(containers/vanilla/1.4.5.8/Dockerfile)](https://github.com/100pangci/terraria/blob/main/containers/vanilla/1.4.5.8/Dockerfile)
 * vanilla-1.4.4.9 [(containers/vanilla/1.4.4.9/Dockerfile)](https://github.com/100pangci/terraria/blob/main/containers/vanilla/1.4.4.9/Dockerfile)
 * vanilla-1.4.3.6 [(containers/vanilla/1.4.3.6/Dockerfile)](https://github.com/100pangci/terraria/blob/main/containers/vanilla/1.4.3.6/Dockerfile)
@@ -113,7 +113,7 @@ services:
 ### ywpc05/terraria:tshock-latest
 TShock is a server modification for Terraria, written in C#, and based upon the Terraria Server API. It uses JSON for configuration management, and offers several features not present in the Terraria Server normally.
 
-The current `tshock-latest` image (TShock 6.2.1) is built for Terraria 1.4.5.8. The `vanilla-latest` image is Terraria 1.4.6.1.
+The current `tshock-latest` image (TShock 6.2.1) is built for Terraria 1.4.5.8. The `vanilla-latest` image is Terraria 1.4.6.2.
 
 ### ywpc05/terraria:tshock-dev-latest
 TShock dev are unreleased development builds of TShock. These builds may be unstable but they are updated faster then the released versions so they support new versions of Terraria faster.
