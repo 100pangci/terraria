@@ -19,7 +19,7 @@ docker create --rm -it \
 镜像发布在 [Docker Hub](https://hub.docker.com/r/ywpc05/terraria)
 
 ### 支持的标签及对应的 `Dockerfile` 链接
-* vanilla-1.4.6.1, vanilla-latest, latest [(containers/vanilla/1.4.6.1/Dockerfile)](https://github.com/100pangci/terraria/blob/main/containers/vanilla/1.4.6.1/Dockerfile)
+* vanilla-1.4.6.2, vanilla-latest, latest [(containers/vanilla/1.4.6.2/Dockerfile)](https://github.com/100pangci/terraria/blob/main/containers/vanilla/1.4.6.2/Dockerfile)
 * vanilla-1.4.5.8 [(containers/vanilla/1.4.5.8/Dockerfile)](https://github.com/100pangci/terraria/blob/main/containers/vanilla/1.4.5.8/Dockerfile)
 * vanilla-1.4.4.9 [(containers/vanilla/1.4.4.9/Dockerfile)](https://github.com/100pangci/terraria/blob/main/containers/vanilla/1.4.4.9/Dockerfile)
 * vanilla-1.4.3.6 [(containers/vanilla/1.4.3.6/Dockerfile)](https://github.com/100pangci/terraria/blob/main/containers/vanilla/1.4.3.6/Dockerfile)
@@ -112,7 +112,7 @@ services:
 ### ywpc05/terraria:tshock-latest
 TShock 是 Terraria 的服务器增强插件，使用 C# 编写，基于 Terraria Server API。它通过 JSON 管理配置，并提供了原版服务器不具备的多种功能。
 
-当前 `tshock-latest` 镜像（TShock 6.2.1）基于 Terraria 1.4.5.8；`vanilla-latest` 镜像为 Terraria 1.4.6.1。
+当前 `tshock-latest` 镜像（TShock 6.2.1）基于 Terraria 1.4.5.8；`vanilla-latest` 镜像为 Terraria 1.4.6.2。
 
 ### ywpc05/terraria:vanilla-latest
 Vanilla 是 Terraria 官方提供的服务器程序，功能基础但会随游戏本体保持更新。
