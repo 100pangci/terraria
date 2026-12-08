@@ -1,0 +1,19 @@
+name: Test maintenance scripts
+
+on:
+  pull_request:
+  push:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 -m unittest discover -s tests -v
+      - run: |
+          python3 -m py_compile bin/00-check-vanilla bin/01-update-images bin/02-update-readme
+          ./bin/02-update-readme

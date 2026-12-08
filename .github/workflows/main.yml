@@ -14,7 +14,12 @@ on:
       - containers/**
       - template/**
   schedule:
-    - cron:  '0 9 * * 1' # UTC
+    - cron: '0 8 * * *' # Daily Vanilla release check (UTC)
+    - cron: '0 9 * * 1' # Weekly full rebuild (UTC)
+
+concurrency:
+  group: terraria-build-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -26,20 +31,39 @@ jobs:
     steps:
     # Checks-out your repository under $GITHUB_WORKSPACE, so your job can access it
     - uses: actions/checkout@v7
+      with:
+        ref: ${{ github.ref }}
+
+    # Avoid publishing unchanged daily builds. Weekly, push and manual builds
+    # retain their existing behavior, including manual version-list edits.
+    - name: Check for a new Vanilla release
+      id: vanilla
+      if: github.event_name == 'schedule' && github.event.schedule == '0 8 * * *'
+      run: |
+        ./bin/00-check-vanilla
+        if git diff --quiet -- template/vanilla-versions; then
+          echo "changed=false" >> "$GITHUB_OUTPUT"
+        else
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+        fi
 
     - name: Login to Dockerhub
+      if: steps.vanilla.outcome == 'skipped' || steps.vanilla.outputs.changed == 'true'
       uses: docker/login-action@v4
       with:
         username: ${{ secrets.DOCKERHUB_USERNAME }}
         password: ${{ secrets.DOCKERHUB_PASSWORD }}
 
     - name: Update Images
+      if: steps.vanilla.outcome == 'skipped' || steps.vanilla.outputs.changed == 'true'
       run: ./bin/01-update-images ${{ secrets.GITHUB_TOKEN }}
 
     - name: Update Readme
+      if: steps.vanilla.outcome == 'skipped' || steps.vanilla.outputs.changed == 'true'
       run: ./bin/02-update-readme
 
     - uses: EndBug/add-and-commit@v11 # You can change this to use a specific version
+      if: steps.vanilla.outcome == 'skipped' || steps.vanilla.outputs.changed == 'true'
       with:
         # The name of the user that will be displayed as the author of the commit
         # Default: author of the commit that triggered the run
@@ -62,11 +86,13 @@ jobs:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }} # Leave this line unchanged
 
     - name: Build and Push Images to Docker Hub
+      if: steps.vanilla.outcome == 'skipped' || steps.vanilla.outputs.changed == 'true'
       run: ./bin/03-build-images push
       env:
         CI_REGISTRY_IMAGE: ywpc05/terraria
 
     - name: Docker Hub Description
+      if: steps.vanilla.outcome == 'skipped' || steps.vanilla.outputs.changed == 'true'
       uses: peter-evans/dockerhub-description@v5
       with:
         username: ${{ secrets.DOCKERHUB_USERNAME }}
