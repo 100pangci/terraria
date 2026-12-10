@@ -40,7 +40,16 @@ jobs:
       id: vanilla
       if: github.event_name == 'schedule' && github.event.schedule == '0 8 * * *'
       run: |
-        ./bin/00-check-vanilla
+        status=0
+        ./bin/00-check-vanilla || status=$?
+        if [ "$status" -eq 75 ]; then
+          echo "::warning::Terraria upstream temporarily unavailable after retries; deferring Vanilla check until the next schedule."
+          echo "changed=false" >> "$GITHUB_OUTPUT"
+          echo "### Vanilla release check deferred: upstream temporarily unavailable" >> "$GITHUB_STEP_SUMMARY"
+          exit 0
+        elif [ "$status" -ne 0 ]; then
+          exit "$status"
+        fi
         if git diff --quiet -- template/vanilla-versions; then
           echo "changed=false" >> "$GITHUB_OUTPUT"
         else
