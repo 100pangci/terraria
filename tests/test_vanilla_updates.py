@@ -30,8 +30,10 @@ class VanillaUpdates(unittest.TestCase):
         )
         self.versions.write_text(self.original)
 
-    def run_check(self, names, content_type="application/zip", dry_run=False, raw=False, error=None):
+    def run_check(self, names, content_type="application/zip", dry_run=False, raw=False, error=None, errors=None):
         def request(req, timeout):
+            if errors:
+                raise errors.pop(0)
             if error:
                 raise error
             if req.get_method() == "HEAD":
@@ -43,13 +45,17 @@ class VanillaUpdates(unittest.TestCase):
         cwd = os.getcwd()
         try:
             with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()), \
-                 patch("urllib.request.urlopen", side_effect=request), \
+                 patch("urllib.request.urlopen", side_effect=request) as mocked_request, \
+                 patch("time.sleep") as mocked_sleep, \
                  patch.object(sys, "argv", [str(self.script)] + (["--dry-run"] if dry_run else [])), \
                  patch.dict(os.environ, {"CHECK_VANILLA_MESSAGE_FILE": ""}):
                 try:
                     runpy.run_path(str(self.script), run_name="__main__")
                 except SystemExit as exc:
                     return exc.code
+                finally:
+                    self.request_count = mocked_request.call_count
+                    self.retry_delays = [call.args[0] for call in mocked_sleep.call_args_list]
             return 0
         finally:
             os.chdir(cwd)
@@ -79,7 +85,29 @@ class VanillaUpdates(unittest.TestCase):
                 self.assertEqual(self.versions.read_text(), self.original)
         self.assertEqual(self.run_check(b"<html>", raw=True), 1)
         self.assertEqual(self.run_check(["terraria-server-1463.zip"], "text/html"), 1)
-        self.assertEqual(self.run_check([], error=urllib.error.URLError("offline")), 1)
+        self.assertEqual(self.run_check([], error=urllib.error.URLError("offline")), 75)
+        self.assertEqual(self.versions.read_text(), self.original)
+
+    def test_retry_after_521_and_recover(self):
+        error = urllib.error.HTTPError("https://terraria.org", 521, "Origin down", {}, None)
+        self.assertEqual(self.run_check(["terraria-server-1463.zip"], errors=[error]), 0)
+        self.assertEqual(self.request_count, 3)  # two GETs, one HEAD
+        self.assertEqual(self.retry_delays, [5])
+        self.assertIn("1.4.6.3", self.versions.read_text())
+
+    def test_521_exhausted_does_not_change_manifest(self):
+        errors = [urllib.error.HTTPError("https://terraria.org", 521, "Origin down", {}, None)
+                  for _ in range(3)]
+        self.assertEqual(self.run_check([], errors=errors), 75)
+        self.assertEqual(self.request_count, 3)
+        self.assertEqual(self.retry_delays, [5, 10])
+        self.assertEqual(self.versions.read_text(), self.original)
+
+    def test_404_is_not_retryable(self):
+        error = urllib.error.HTTPError("https://terraria.org", 404, "Not found", {}, None)
+        self.assertEqual(self.run_check([], error=error), 1)
+        self.assertEqual(self.request_count, 1)
+        self.assertEqual(self.retry_delays, [])
         self.assertEqual(self.versions.read_text(), self.original)
 
     def test_numeric_sort_and_rollback_against_double_digit_version(self):

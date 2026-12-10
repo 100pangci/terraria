@@ -1,5 +1,5 @@
 #! /usr/bin/env python3
-import os, sys, re, json, urllib.request, urllib.error
+import os, sys, re, json, urllib.request, urllib.error, time
 
 #####
 #
@@ -10,7 +10,8 @@ import os, sys, re, json, urllib.request, urllib.error
 # Usage: ./bin/00-check-vanilla [--dry-run]
 #
 # Exits non-zero, without changing anything, when the release can't be read
-# unambiguously. A human then edits template/vanilla-versions by hand.
+# unambiguously. Temporary upstream/network failures exit 75 after retries;
+# other failures exit 1. No version changes are written in either case.
 #
 # When the file changes, the commit message is written to the path in the
 # CHECK_VANILLA_MESSAGE_FILE env var (if set).
@@ -32,11 +33,11 @@ versions_file = 'template/vanilla-versions'
 dry_run = '--dry-run' in sys.argv[1:]
 
 
-def fail(message):
+def fail(message, status=1):
     sys.stdout.flush()
     print('ERROR: '+message, file=sys.stderr)
     print('Nothing was changed. Check terraria.org and edit '+versions_file+' by hand if needed.', file=sys.stderr)
-    sys.exit(1)
+    sys.exit(status)
 
 
 def version_key(version):
@@ -49,10 +50,23 @@ def release_line(version):
 
 def request(url, method='GET'):
     req = urllib.request.Request(url, method=method, headers={'User-Agent': user_agent})
-    try:
-        return urllib.request.urlopen(req, timeout=30)
-    except (urllib.error.URLError, TimeoutError) as err:
-        fail('Request to '+url+' failed: '+str(err))
+    for attempt in range(3):
+        try:
+            return urllib.request.urlopen(req, timeout=30)
+        except urllib.error.HTTPError as err:
+            # Cloudflare origin failures (521 etc.), throttling and timeouts are retryable.
+            if err.code not in (408, 429) and not 500 <= err.code < 600:
+                fail('Request to '+url+' failed: '+str(err))
+            error = str(err)
+            err.close()
+        except (urllib.error.URLError, TimeoutError) as err:
+            error = str(err)
+        if attempt < 2:
+            delay = 5 * 2**attempt
+            print(f'Retrying {url} in {delay}s: {error}', file=sys.stderr)
+            time.sleep(delay)
+    fail('Request to '+url+' failed after 3 attempts: '+error, status=75)
+
 
 
 #####
