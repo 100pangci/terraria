@@ -1,11 +1,21 @@
 # terraria
 
+<a name="project-top"></a>
+
+<p align="center"><img src=".github/readme-banner.svg" width="100%" alt="Docker / Game servers — Host your own world"></p>
+
+<p align="center"><strong>English</strong> · <a href="README_zh-CN.md">简体中文</a></p>
+
+<p align="center"><a href="#guide-1">Usage</a> &nbsp; · &nbsp; <a href="#guide-3">Quick reference</a> &nbsp; · &nbsp; <a href="#guide-8">Example Docker Compose file</a></p>
+
 Docker images to run a Terraria Server. Images with [TShock Server](https://github.com/Pryaxis/TShock) or [Vanilla Server](https://terraria.wiki.gg/wiki/Server) are available. The vanilla image supports an interactive console via `docker attach` and graceful shutdown.
 
 
 [![Auto Build](https://github.com/100pangci/terraria/actions/workflows/main.yml/badge.svg)](https://github.com/100pangci/terraria/actions/workflows/main.yml) ![Docker Image Size (tag)](https://img.shields.io/docker/image-size/ywpc05/terraria/latest) [![Docker Pulls](https://img.shields.io/docker/pulls/ywpc05/terraria.svg)](https://hub.docker.com/r/ywpc05/terraria) [![Docker Stars](https://img.shields.io/docker/stars/ywpc05/terraria.svg)](https://hub.docker.com/r/ywpc05/terraria)
 
-**简体中文**: [README_zh-CN.md](README_zh-CN.md)
+
+
+<a name="guide-1"></a>
 
 ### Usage
 ```
@@ -31,6 +41,8 @@ Docker images are available on [Docker Hub](https://hub.docker.com/r/ywpc05/terr
 * tshock-6.0.0 [(containers/tshock/6.0.0/Dockerfile)](https://github.com/100pangci/terraria/blob/main/containers/tshock/6.0.0/Dockerfile)
 * tshock-5.2.4 [(containers/tshock/5.2.4/Dockerfile)](https://github.com/100pangci/terraria/blob/main/containers/tshock/5.2.4/Dockerfile)
 * tshock-5.2.3 [(containers/tshock/5.2.3/Dockerfile)](https://github.com/100pangci/terraria/blob/main/containers/tshock/5.2.3/Dockerfile)
+
+<a name="guide-3"></a>
 
 ### Quick reference
 - Where to get help:\
@@ -90,6 +102,8 @@ Console commands like `save`, `say <message>`, `kick <player>` and `exit` are ha
 
 When the container is stopped (`docker stop` or `docker compose down`), the entrypoint sends `exit` to the server first so the world is saved before shutdown.
 
+<a name="guide-8"></a>
+
 ### Example Docker Compose file
 Here is an example docker-compose file that runs the vanilla server
 ```
@@ -135,3 +149,7 @@ The server requires a tty connection, so when starting the server via docker run
 
 The MIT License (MIT)
 Copyright (c) 2026 Henry Skrtich
+
+---
+
+<p align="center"><a href="https://github.com/100pangci">100pangci</a> &nbsp; · &nbsp; <a href="#project-top">↑ terraria</a></p>

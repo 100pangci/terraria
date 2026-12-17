@@ -1,10 +1,20 @@
 # terraria（简体中文）
 
+<a name="project-top"></a>
+
+<p align="center"><img src=".github/readme-banner.svg" width="100%" alt="Docker / Game servers — Host your own world"></p>
+
+<p align="center"><a href="README.md">English</a> · <strong>简体中文</strong></p>
+
+<p align="center"><a href="#guide-1">用法</a> &nbsp; · &nbsp; <a href="#guide-3">快速参考</a> &nbsp; · &nbsp; <a href="#guide-8">Docker Compose 示例</a></p>
+
 用于运行 Terraria 服务器的 Docker 镜像，提供 [TShock Server](https://github.com/Pryaxis/TShock) 与 [Vanilla Server](https://terraria.wiki.gg/wiki/Server)。vanilla 镜像支持通过 `docker attach` 交互式控制台及优雅停服。
 
 [![Auto Build](https://github.com/100pangci/terraria/actions/workflows/main.yml/badge.svg)](https://github.com/100pangci/terraria/actions/workflows/main.yml) ![Docker Image Size (tag)](https://img.shields.io/docker/image-size/ywpc05/terraria/latest) [![Docker Pulls](https://img.shields.io/docker/pulls/ywpc05/terraria.svg)](https://hub.docker.com/r/ywpc05/terraria) [![Docker Stars](https://img.shields.io/docker/stars/ywpc05/terraria.svg)](https://hub.docker.com/r/ywpc05/terraria)
 
-[English README](README.md)
+
+
+<a name="guide-1"></a>
 
 ### 用法
 ```
@@ -30,6 +40,8 @@ docker run --rm -dit \
 * tshock-6.0.0 [(containers/tshock/6.0.0/Dockerfile)](https://github.com/100pangci/terraria/blob/main/containers/tshock/6.0.0/Dockerfile)
 * tshock-5.2.4 [(containers/tshock/5.2.4/Dockerfile)](https://github.com/100pangci/terraria/blob/main/containers/tshock/5.2.4/Dockerfile)
 * tshock-5.2.3 [(containers/tshock/5.2.3/Dockerfile)](https://github.com/100pangci/terraria/blob/main/containers/tshock/5.2.3/Dockerfile)
+
+<a name="guide-3"></a>
 
 ### 快速参考
 - 获取帮助：\
@@ -89,6 +101,8 @@ sudo docker attach terraria
 
 停止容器时（`docker stop` 或 `docker compose down`），入口脚本会先向服务器发送 `exit`，确保世界在关闭前完成保存。
 
+<a name="guide-8"></a>
+
 ### Docker Compose 示例
 以下 docker-compose 文件示例可用于启动 vanilla 服务器：
 ```
@@ -134,3 +148,7 @@ Vanilla 是 Terraria 官方提供的服务器程序，每天自动检查官方�
 
 The MIT License (MIT)
 Copyright (c) 2026 Henry Skrtich
+
+---
+
+<p align="center"><a href="https://github.com/100pangci">100pangci</a> &nbsp; · &nbsp; <a href="#project-top">↑ terraria</a></p>
