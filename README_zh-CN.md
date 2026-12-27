@@ -7,11 +7,14 @@
 [English README](README.md)
 
 ### 用法
-```
+
+以下示例使用已有世界 `$HOME/terraria/config/MyWorld.wld`。将 `MyWorld.wld` 换成实际文件名，保留扩展名。首次创建世界请跳到[生成新世界](#生成新世界)，先省略 `world`。
+
+```sh
 docker run --rm -dit \
   --name=terraria \
-  -v <path to data>:/config \
-  -e world=<world_file_name>.wld \
+  -v "$HOME/terraria/config:/config" \
+  -e world=MyWorld.wld \
   -p 7777:7777/tcp -p 7777:7777/udp \
   ywpc05/terraria:latest
 ```
@@ -55,30 +58,28 @@ Terraria 服务器为玩家通过互联网或其他网络连接、进行 [Terrar
 要让服务器无需人工干预即可运行，需要预先配置一个已生成的世界。你可以使用自己已有的世界，也可以通过 Docker 生成一个，运行以下命令：
 ```
 sudo docker run --rm -it -p 7777:7777/tcp -p 7777:7777/udp \
-    -v $HOME/terraria/config:/config \
+    -v "$HOME/terraria/config:/config" \
     --name=terraria \
     ywpc05/terraria:latest
 ```
 然后按照提示创建新世界。
 
 ### 使用已有世界启动服务器
-世界文件需要存放在 config 目录中。
+Vanilla 和 TShock 都会检查 `/config/$world`。例如，设置 `world=MyWorld.wld` 时，容器中必须已有 `/config/MyWorld.wld`。文件不存在时，容器会输出 `World file does not exist! Quitting...` 并退出。检查目录挂载和文件名大小写，避免在 `world` 的值里重复写入 `/config/`。
+
+Vanilla 会在首次启动时补齐缺失的 `serverconfig.txt` 和 `banlist.txt`。让挂载目录可写，备份时一并保存整个目录。
+
 使用已有世界启动服务器，运行以下命令：
 ```
 sudo docker run --rm -dit \
   --name=terraria \
-  -v $HOME/terraria/config:/config \
-  -e world=<world_file_name>.wld \
+  -v "$HOME/terraria/config:/config" \
+  -e world=MyWorld.wld \
   -p 7777:7777/tcp -p 7777:7777/udp \
   ywpc05/terraria:latest
 ```
 
-如果 Docker 提示容器名称已存在，说明需要先删除旧的容器进程。
-`sudo docker rm terraria`
-
-重新连接到正在运行的容器：
-`sudo docker attach terraria`
-之后即可向 Terraria 服务器发送任意指令。按 `Ctrl-p Ctrl-q` 断开连接。
+如果容器名称已被占用，先用 `sudo docker ps -a --filter name=terraria` 核对状态。若原服务器仍在运行，直接连接它的控制台。要另开服务器，请使用不同的容器名、主机端口和数据目录。
 
 ### 交互式控制台（vanilla）
 vanilla 镜像会将容器的 stdin 转发到服务器控制台，因此你可以附加到运行中的容器并直接输入指令：
@@ -87,7 +88,7 @@ sudo docker attach terraria
 ```
 控制台指令如 `save`、`say <message>`、`kick <player>` 和 `exit` 都会立即生效。按 `Ctrl-p Ctrl-q` 断开，服务器继续运行。
 
-停止容器时（`docker stop` 或 `docker compose down`），入口脚本会先向服务器发送 `exit`，确保世界在关闭前完成保存。
+停止容器时（`docker stop` 或 `docker compose down`），入口脚本会先向服务器发送 `exit`，请求保存并退出。请预留足够的停止时间，大型世界可按需增加 Compose 的 `stop_grace_period`。
 
 ### Docker Compose 示例
 以下 docker-compose 文件示例可用于启动 vanilla 服务器：
@@ -100,9 +101,9 @@ services:
       - '7777:7777/udp'
     restart: unless-stopped
     environment:
-      - world=<world_file_name>.wld
+      - world=MyWorld.wld
     volumes:
-      - $HOME/terraria/config:/config
+      - "${HOME}/terraria/config:/config"
     tty: true
     stdin_open: true
 ```
