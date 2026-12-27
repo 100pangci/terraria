@@ -4,11 +4,14 @@
 **简体中文**: [README_zh-CN.md](README_zh-CN.md)
 
 ### Usage
-```
+
+This example assumes an existing world at `$HOME/terraria/config/MyWorld.wld`. Replace `MyWorld.wld` with your filename, including the extension. To [generate a new world](#generating-a-new-world), omit `world` on the first run.
+
+```sh
 docker run --rm -dit \
   --name=terraria \
-  -v <path to data>:/config \
-  -e world=<world_file_name>.wld \
+  -v "$HOME/terraria/config:/config" \
+  -e world=MyWorld.wld \
   -p 7777:7777/tcp -p 7777:7777/udp \
   ywpc05/terraria:latest
 ```
@@ -42,30 +45,28 @@ For crossplay on Vanilla 1.4.6 or later, publish the server port over both TCP a
 To run without user intervention, Terraria Server needs to be configured to use an already generated world. This means you can use one that you have already generated or you can generate one via docker by running this command:
 ```
 sudo docker run --rm -it -p 7777:7777/tcp -p 7777:7777/udp \
-    -v $HOME/terraria/config:/config \
+    -v "$HOME/terraria/config:/config" \
     --name=terraria \
     ywpc05/terraria:latest
 ```
 You can then follow the prompts to create a new world.
 
 ### Starting your server with a preexisting world
-The world file needs to exist in the config folder.
+Both Vanilla and TShock check `/config/$world`. For example, `world=MyWorld.wld` requires `/config/MyWorld.wld` inside the container. If the file is missing, the container prints `World file does not exist! Quitting...` and exits. Check the mount and filename case, and omit the `/config/` prefix from `world`.
+
+Vanilla creates `serverconfig.txt` and `banlist.txt` in the mounted directory if they are missing. Keep the directory writable and back it up along with your worlds.
+
 To start a server using an already generated world, use this command:
 ```
 sudo docker run --rm -dit \
   --name=terraria \
-  -v $HOME/terraria/config:/config \
-  -e world=<world_file_name>.wld \
+  -v "$HOME/terraria/config:/config" \
+  -e world=MyWorld.wld \
   -p 7777:7777/tcp -p 7777:7777/udp \
   ywpc05/terraria:latest
 ```
 
-If you get an error from docker saying the container name already exists, it means you need to remove your old docker container process.
-`sudo docker rm terraria`
-
-If you want to reattach to any running containers:
-`sudo docker attach terraria`
-Now you can execute any commands to the terraria server. Ctrl-p Ctrl-q will detach you from the process.
+If the name is in use, check `sudo docker ps -a --filter name=terraria`. Attach to the existing server if it is running. Use a different container name, host port and data directory for a second server.
 
 ### Interactive console (vanilla)
 The vanilla image forwards the container's stdin to the server console, so you can attach to a running container and type commands directly:
@@ -74,7 +75,7 @@ sudo docker attach terraria
 ```
 Console commands like `save`, `say <message>`, `kick <player>` and `exit` are handled immediately. Detach with `Ctrl-p Ctrl-q` and the server keeps running.
 
-When the container is stopped (`docker stop` or `docker compose down`), the entrypoint sends `exit` to the server first so the world is saved before shutdown.
+When the container is stopped (`docker stop` or `docker compose down`), the entrypoint sends `exit` to the server first to request a save and shutdown. Allow enough time for the save to finish. For large worlds, increase `stop_grace_period` in Compose as needed.
 
 ### Example Docker Compose file
 Here is an example docker-compose file that runs the vanilla server
@@ -87,9 +88,9 @@ services:
       - '7777:7777/udp'
     restart: unless-stopped
     environment:
-      - world=<world_file_name>.wld
+      - world=MyWorld.wld
     volumes:
-      - $HOME/terraria/config:/config
+      - "${HOME}/terraria/config:/config"
     tty: true
     stdin_open: true
 ```
